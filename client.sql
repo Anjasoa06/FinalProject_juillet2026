@@ -170,12 +170,4 @@ SELECT
     (SELECT id FROM types_operations WHERE code = 'DEPOT'),
     0, 99999999, 0.00, 0;
 
--- ==========================
--- CLIENTS DE TEST (SOLDE 0)
--- ==========================
-INSERT INTO clients(nom, prenom, numero, solde, statut) VALUES
-('Rakoto', 'Jean', '0341234567', 0, 'actif'),
-('Rabe', 'Marie', '0339876543', 0, 'actif'),
-('Andry', 'Paul', '0321111111', 0, 'actif');
-
 

@@ -4,6 +4,9 @@ namespace App\Controllers\clients;
 
 use App\Controllers\BaseController;
 use App\Models\ClientModel;
+use App\Models\CommissionInterOperateurModel;
+use App\Models\OperateurModel;
+use App\Models\PrefixeModel;
 use App\Models\TransactionModel;
 use App\Models\TypeOperationModel;
 use App\Models\BaremeFraisModel;
@@ -74,7 +77,32 @@ class Transfert extends BaseController
         }
 
         $frais = ($montant * $bareme['taux_pourcentage']) / 100;
-        $montantTotal = $montant + $frais;
+
+        $prefixeModel = new PrefixeModel();
+        $operateurExpediteur = $prefixeModel->getOperateurByNumero($client['numero']);
+        $operateurDestinataire = $prefixeModel->getOperateurByNumero($numeroDestinataire);
+
+        $operateurModel = new OperateurModel();
+        $operateurPrincipal = $operateurModel->getByCode('OPR');
+
+        $operateurExpediteurId = $operateurExpediteur['operateur_id'] ?? ($operateurPrincipal['id'] ?? null);
+        $operateurDestinataireId = $operateurDestinataire['operateur_id'] ?? null;
+
+        $commission = 0;
+        $estInterOperateur = 0;
+
+        if ($operateurExpediteurId && $operateurDestinataireId && (int) $operateurExpediteurId !== (int) $operateurDestinataireId) {
+            $estInterOperateur = 1;
+
+            $commissionModel = new CommissionInterOperateurModel();
+            $commission = (float) $commissionModel->calculateCommission(
+                $montant,
+                (int) $operateurExpediteurId,
+                (int) $operateurDestinataireId
+            );
+        }
+
+        $montantTotal = $montant + $frais + $commission;
 
         // Verifier le solde de l'expediteur
         if ($client['solde'] < $montantTotal) {
@@ -100,7 +128,10 @@ class Transfert extends BaseController
             'solde_avant' => $soldeAvantEmetteur,
             'solde_apres' => $soldeApresEmetteur,
             'description' => 'Transfert de ' . number_format($montant, 0, ',', ' ') . ' AR a ' . $destinataire['nom'] . ' ' . $destinataire['prenom'],
-            'statut' => 'reussie'
+            'statut' => 'reussie',
+            'operateur_destinataire_id' => $operateurDestinataireId,
+            'commission_inter_operateur' => $commission,
+            'est_inter_operateur' => $estInterOperateur
         ]);
 
         // Mettre a jour les soldes

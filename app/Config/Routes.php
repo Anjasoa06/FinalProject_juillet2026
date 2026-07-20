@@ -55,3 +55,18 @@ $routes->get('operateur/gains', 'operateur\Gain::index');
 $routes->get('operateur/clients', 'operateur\Client::index');
 $routes->get('operateur/clients/(:num)', 'operateur\Client::show/$1');
 $routes->get('operateur/clients/toggle/(:num)', 'operateur\Client::toggle/$1');
+
+// Gestion des opérateurs
+$routes->get('operateur/operateurs', 'operateur\Operateur::index');
+$routes->post('operateur/operateurs/store', 'operateur\Operateur::store');
+$routes->get('operateur/operateurs/delete/(:num)', 'operateur\Operateur::delete/$1');
+$routes->get('operateur/operateurs/toggle/(:num)', 'operateur\Operateur::toggle/$1');
+
+// Gestion des commissions
+$routes->get('operateur/commissions', 'operateur\Commission::index');
+$routes->post('operateur/commissions/store', 'operateur\Commission::store');
+$routes->get('operateur/commissions/delete/(:num)', 'operateur\Commission::delete/$1');
+$routes->get('operateur/commissions/toggle/(:num)', 'operateur\Commission::toggle/$1');
+
+// Gains modifié
+$routes->get('operateur/gains', 'operateur\Gain::index');

@@ -4,6 +4,7 @@ namespace App\Controllers\operateur;
 
 use App\Controllers\BaseController;
 use App\Models\PrefixeModel;
+use App\Models\OperateurModel;
 
 class Prefixe extends BaseController
 {
@@ -14,7 +15,11 @@ class Prefixe extends BaseController
         }
 
         $model = new PrefixeModel();
-        $data['prefixes'] = $model->findAll();
+        $operateurModel = new OperateurModel();
+        
+        $data['prefixes'] = $model->getWithOperateur();
+        $data['operateurs'] = $operateurModel->findAll();
+        
         return view('operateur/prefixes', $data);
     }
 
@@ -25,21 +30,39 @@ class Prefixe extends BaseController
         }
 
         $prefixe = $this->request->getPost('prefixe');
+        $operateurId = $this->request->getPost('operateur_id');
 
-        if (empty($prefixe)) {
-            return redirect()->back()->with('error', 'Préfixe invalide');
+        if (empty($prefixe) || empty($operateurId)) {
+            return redirect()->back()->with('error', 'Préfixe et opérateur obligatoires');
+        }
+
+        if (!preg_match('/^[0-9]{3}$/', $prefixe)) {
+            return redirect()->back()->with('error', 'Le préfixe doit être composé de 3 chiffres');
         }
 
         $model = new PrefixeModel();
         
-        // Vérifier si le préfixe existe déjà
         $existing = $model->where('prefixe', $prefixe)->first();
         if ($existing) {
             return redirect()->back()->with('error', 'Ce préfixe existe déjà');
         }
 
-        $model->insert(['prefixe' => $prefixe]);
-        return redirect()->to('/operateur/prefixes')->with('success', 'Préfixe ajouté avec succès');
+        $operateurModel = new OperateurModel();
+        $operateur = $operateurModel->find($operateurId);
+        if (!$operateur) {
+            return redirect()->back()->with('error', 'Opérateur invalide');
+        }
+
+        $operateurPrincipal = $operateurModel->getByCode('OPR');
+        $isOther = ($operateurPrincipal && (int) $operateurId !== (int) $operateurPrincipal['id']) ? 1 : 0;
+
+        $model->insert([
+            'prefixe' => $prefixe,
+            'operateur_id' => $operateurId,
+            'is_other_operator' => $isOther
+        ]);
+
+        return redirect()->to('/operateur/prefixes')->with('success', 'Préfixe ajouté');
     }
 
     public function delete($id)
