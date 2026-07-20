@@ -4,6 +4,9 @@ namespace App\Controllers\clients;
 
 use App\Controllers\BaseController;
 use App\Models\ClientModel;
+use App\Models\CommissionInterOperateurModel;
+use App\Models\OperateurModel;
+use App\Models\PrefixeModel;
 use App\Models\TransactionModel;
 use App\Models\TypeOperationModel;
 use App\Models\BaremeFraisModel;

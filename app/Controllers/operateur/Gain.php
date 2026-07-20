@@ -4,7 +4,7 @@ namespace App\Controllers\operateur;
 
 use App\Controllers\BaseController;
 use App\Models\TransactionModel;
-use App\Models\TypeOperationModel;
+use App\Models\OperateurModel;
 
 class Gain extends BaseController
 {
@@ -15,52 +15,66 @@ class Gain extends BaseController
         }
 
         $transactionModel = new TransactionModel();
-        $typeModel = new TypeOperationModel();
+        $operateurModel = new OperateurModel();
 
-        // Gains par type d'opération
-        $gains = $transactionModel
-            ->select('types_operations.code, types_operations.libelle, COUNT(transactions.id) as nombre, SUM(transactions.frais) as total_frais')
-            ->join('types_operations', 'types_operations.id = transactions.type_operation_id')
-            ->groupBy('transactions.type_operation_id')
-            ->findAll();
+        // Filtres de période
+        $periode = $this->request->getGet('periode') ?? 'mois';
+        $dateDebut = $this->getDateDebut($periode);
+        $dateFin = date('Y-m-d');
 
-        // Total des gains
-        $total_gains = $transactionModel->selectSum('frais')->get()->getRow()->frais ?? 0;
+        // 1. Gains de l'opérateur principal
+        $gainsPrincipal = $transactionModel->getGainsPrincipal($dateDebut, $dateFin);
+        
+        $totalPrincipal = ($gainsPrincipal['frais_retrait'] ?? 0) + ($gainsPrincipal['frais_transfert_interne'] ?? 0);
 
-        // Nombre total de transactions
-        $total_transactions = $transactionModel->countAll();
+        // 2. Gains des autres opérateurs
+        $gainsAutres = $transactionModel->getGainsAutresOperateurs($dateDebut, $dateFin);
+        $totalAutres = array_sum(array_column($gainsAutres, 'total_commission'));
 
-        // Gains par jour (derniers 30 jours)
-        $gains_journaliers = $transactionModel
-            ->select('DATE(created_at) as date, SUM(frais) as total_frais, COUNT(*) as nombre')
-            ->where('created_at >=', date('Y-m-d', strtotime('-30 days')))
-            ->groupBy('DATE(created_at)')
-            ->orderBy('date', 'DESC')
-            ->findAll();
+        // 3. Total général
+        $totalGeneral = $totalPrincipal + $totalAutres;
+
+        // 4. Calcul des pourcentages
+        $pourcentages = [
+            'frais_retrait' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_retrait'] / $totalGeneral) * 100, 1) : 0,
+            'frais_transfert' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_transfert_interne'] / $totalGeneral) * 100, 1) : 0,
+            'total_principal' => $totalGeneral > 0 ? round(($totalPrincipal / $totalGeneral) * 100, 1) : 0,
+            'total_autres' => $totalGeneral > 0 ? round(($totalAutres / $totalGeneral) * 100, 1) : 0
+        ];
+
+        foreach ($gainsAutres as &$g) {
+            $g['pourcentage'] = $totalGeneral > 0 ? round(($g['total_commission'] / $totalGeneral) * 100, 1) : 0;
+        }
 
         $data = [
-            'gains' => $gains,
-            'total_gains' => $total_gains,
-            'total_transactions' => $total_transactions,
-            'gains_journaliers' => $gains_journaliers
+            'gainsPrincipal' => $gainsPrincipal,
+            'totalPrincipal' => $totalPrincipal,
+            'gainsAutres' => $gainsAutres,
+            'totalAutres' => $totalAutres,
+            'totalGeneral' => $totalGeneral,
+            'pourcentages' => $pourcentages,
+            'periode' => $periode,
+            'dateDebut' => $dateDebut,
+            'dateFin' => $dateFin,
+            'operateurs' => $operateurModel->getActifs()
         ];
 
         return view('operateur/gains', $data);
     }
 
-    public function detail($typeId)
+    private function getDateDebut($periode)
     {
-        if (!session()->get('operateur_logged_in')) {
-            return redirect()->to('/operateur');
+        switch ($periode) {
+            case 'jour':
+                return date('Y-m-d');
+            case 'semaine':
+                return date('Y-m-d', strtotime('-7 days'));
+            case 'mois':
+                return date('Y-m-01');
+            case 'annee':
+                return date('Y-01-01');
+            default:
+                return date('Y-m-01');
         }
-
-        $transactionModel = new TransactionModel();
-        
-        $transactions = $transactionModel
-            ->where('type_operation_id', $typeId)
-            ->orderBy('created_at', 'DESC')
-            ->findAll();
-
-        return $this->response->setJSON($transactions);
     }
 }
