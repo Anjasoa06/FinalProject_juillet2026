@@ -67,6 +67,4 @@ $routes->get('operateur/commissions', 'operateur\Commission::index');
 $routes->post('operateur/commissions/store', 'operateur\Commission::store');
 $routes->get('operateur/commissions/delete/(:num)', 'operateur\Commission::delete/$1');
 $routes->get('operateur/commissions/toggle/(:num)', 'operateur\Commission::toggle/$1');
-
-// Gains modifié
-$routes->get('operateur/gains', 'operateur\Gain::index');
+$routes->get('config-test', 'ConfigTest::index');
