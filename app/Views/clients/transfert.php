@@ -24,27 +24,39 @@
                         <?php endif; ?>
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
-                            Des frais seront appliques selon le bareme de l'operateur
+                            Des frais seront appliques selon le bareme de l'operateur<br>
+                            <strong>Transfert multiple:</strong> Separez les numeros par des virgules<br>
+                            <small>Exemple: 0341234567, 0341234568, 0341234569</small>
                         </div>
                         <form action="/transfert" method="post">
                             <?= csrf_field() ?>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Numero du destinataire</label>
+                                <label class="form-label fw-bold">Numeros du/des destinataire(s)</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                                    <input type="text" name="numero" class="form-control form-control-lg" 
-                                           maxlength="10" placeholder="0341234567" required>
+                                    <input type="text" name="numeros" class="form-control form-control-lg" 
+                                           placeholder="0341234567, 0341234568" required>
                                 </div>
-                                <small class="text-muted">Format: 0341234567 (10 chiffres)</small>
+                                <small class="text-muted">
+                                    Format: 0341234567 (10 chiffres)<br>
+                                    Pour plusieurs: 0341234567, 0341234568, 0341234569
+                                </small>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Montant (AR)</label>
+                                <label class="form-label fw-bold">Montant total (AR)</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-money-bill-wave"></i></span>
                                     <input type="number" name="montant" class="form-control form-control-lg" 
                                            min="100" step="100" placeholder="1000" required>
                                 </div>
-                                <small class="text-muted">Montant minimum: 100 AR</small>
+                                <small class="text-muted">
+                                    Montant minimum total: 100 AR<br>
+                                    Le montant sera divise entre les destinataires
+                                </small>
+                            </div>
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Tous les numeros doivent etre du <strong>meme operateur</strong>
                             </div>
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-info btn-lg text-white">

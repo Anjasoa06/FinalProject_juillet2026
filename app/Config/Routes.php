@@ -55,3 +55,4 @@ $routes->get('operateur/gains', 'operateur\Gain::index');
 $routes->get('operateur/clients', 'operateur\Client::index');
 $routes->get('operateur/clients/(:num)', 'operateur\Client::show/$1');
 $routes->get('operateur/clients/toggle/(:num)', 'operateur\Client::toggle/$1');
+$routes->get('config-test', 'ConfigTest::index');

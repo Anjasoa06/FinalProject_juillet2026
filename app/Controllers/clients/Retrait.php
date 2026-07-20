@@ -26,6 +26,7 @@ class Retrait extends BaseController
         }
 
         $montant = $this->request->getPost('montant');
+        $inclureFrais = $this->request->getPost('inclure_frais') ? true : false;
 
         // Validation
         if (empty($montant) || !is_numeric($montant) || $montant <= 0) {
@@ -56,8 +57,20 @@ class Retrait extends BaseController
             return redirect()->back()->with('error', 'Aucun bareme de frais trouve pour ce montant');
         }
 
-        $frais = ($montant * $bareme['taux_pourcentage']) / 100;
-        $montantTotal = $montant + $frais;
+        $frais = ($montant * $bareme['taux_pourcentage']) / 100 + ($bareme['frais_fixe'] ?? 0);
+        
+        // Calcul du montant total selon l'option
+        if ($inclureFrais) {
+            // Les frais sont inclus dans le montant (le client recoit moins)
+            $montantRecu = $montant - $frais;
+            $montantTotal = $montant;
+            $messageFrais = 'Frais inclus dans le montant';
+        } else {
+            // Les frais sont ajoutes au montant
+            $montantRecu = $montant;
+            $montantTotal = $montant + $frais;
+            $messageFrais = 'Frais ajoutes au montant';
+        }
 
         // Verifier le solde
         if ($client['solde'] < $montantTotal) {
@@ -74,18 +87,18 @@ class Retrait extends BaseController
             'type_operation_id' => $typeRetrait['id'],
             'expediteur_id' => $clientId,
             'destinataire_id' => null,
-            'montant' => $montant,
+            'montant' => $montantRecu,
             'frais' => $frais,
             'montant_total' => $montantTotal,
             'solde_avant' => $soldeAvant,
             'solde_apres' => $soldeApres,
-            'description' => 'Retrait de ' . number_format($montant, 0, ',', ' ') . ' AR (Frais: ' . number_format($frais, 0, ',', ' ') . ' AR)',
+            'description' => 'Retrait de ' . number_format($montantRecu, 0, ',', ' ') . ' AR (Frais: ' . number_format($frais, 0, ',', ' ') . ' AR - ' . $messageFrais . ')',
             'statut' => 'reussie'
         ]);
 
         // Mettre a jour le solde
         $clientModel->update($clientId, ['solde' => $soldeApres]);
 
-        return redirect()->to('/dashboard')->with('success', 'Retrait de ' . number_format($montant, 0, ',', ' ') . ' AR effectue avec succes. Frais: ' . number_format($frais, 0, ',', ' ') . ' AR');
+        return redirect()->to('/dashboard')->with('success', 'Retrait de ' . number_format($montantRecu, 0, ',', ' ') . ' AR effectue avec succes. Frais: ' . number_format($frais, 0, ',', ' ') . ' AR');
     }
 }
