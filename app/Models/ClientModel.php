@@ -13,7 +13,8 @@ class ClientModel extends Model
         'nom',
         'prenom',
         'numero',
-        'solde'
+        'solde',
+        'statut' 
     ];
 
     protected $useTimestamps = true;
@@ -25,9 +26,8 @@ class ClientModel extends Model
         return $this->where('numero', $numero)->first();
     }
 
-    public function getSolde($clientId)
+    public function getClientsActifs()
     {
-        $client = $this->find($clientId);
-        return $client ? $client['solde'] : 0;
+        return $this->where('statut', 'actif')->findAll();
     }
 }

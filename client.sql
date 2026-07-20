@@ -1,5 +1,8 @@
 PRAGMA foreign_keys = ON;
 
+-- ==========================
+-- SUPPRIMER LES TABLES EXISTANTES
+-- ==========================
 DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS baremes_frais;
@@ -7,21 +10,31 @@ DROP TABLE IF EXISTS types_operations;
 DROP TABLE IF EXISTS prefixes;
 DROP TABLE IF EXISTS clients;
 
+-- ==========================
+-- TABLE DES CLIENTS
+-- ==========================
 CREATE TABLE clients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT,
     prenom TEXT,
     numero TEXT NOT NULL UNIQUE,
     solde INTEGER NOT NULL DEFAULT 0,
+    statut TEXT DEFAULT 'actif',
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     date_modification DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- ==========================
+-- PREFIXES VALIDES
+-- ==========================
 CREATE TABLE prefixes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     prefixe TEXT NOT NULL UNIQUE
 );
 
+-- ==========================
+-- TYPES D'OPERATIONS
+-- ==========================
 CREATE TABLE types_operations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL UNIQUE,
@@ -31,6 +44,9 @@ CREATE TABLE types_operations (
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- ==========================
+-- BAREMES DES FRAIS
+-- ==========================
 CREATE TABLE baremes_frais (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     type_operation_id INTEGER NOT NULL,
@@ -44,6 +60,9 @@ CREATE TABLE baremes_frais (
     FOREIGN KEY(type_operation_id) REFERENCES types_operations(id) ON DELETE CASCADE
 );
 
+-- ==========================
+-- TRANSACTIONS
+-- ==========================
 CREATE TABLE transactions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     reference VARCHAR(50) UNIQUE,
@@ -64,6 +83,9 @@ CREATE TABLE transactions (
     FOREIGN KEY(destinataire_id) REFERENCES clients(id)
 );
 
+-- ==========================
+-- TABLE SESSIONS (pour CodeIgniter)
+-- ==========================
 CREATE TABLE sessions (
     id VARCHAR(128) NOT NULL PRIMARY KEY,
     ip_address VARCHAR(45) NOT NULL,
@@ -71,23 +93,38 @@ CREATE TABLE sessions (
     data BLOB NOT NULL
 );
 
+-- ==========================
+-- INDEX POUR LES PERFORMANCES
+-- ==========================
 CREATE INDEX idx_sessions_timestamp ON sessions(timestamp);
 CREATE INDEX idx_transactions_expediteur ON transactions(expediteur_id);
 CREATE INDEX idx_transactions_destinataire ON transactions(destinataire_id);
 CREATE INDEX idx_transactions_created ON transactions(created_at DESC);
 CREATE INDEX idx_transactions_reference ON transactions(reference);
+CREATE INDEX idx_clients_numero ON clients(numero);
 
+-- ==========================
+-- DONNEES DE BASE
+-- ==========================
+
+-- Prefixes
 INSERT INTO prefixes(prefixe) VALUES
 ('032'),
 ('033'),
-('034');
+('034'),
+('037'),
+('038');
 
 
+-- Types d'operations
 INSERT INTO types_operations(code, libelle, description) VALUES
 ('DEPOT', 'Depot', 'Operation de depot d argent'),
 ('RETRAIT', 'Retrait', 'Operation de retrait d argent'),
 ('TRANSFERT', 'Transfert', 'Operation de transfert d argent');
 
+-- ==========================
+-- BAREMES RETRAIT
+-- ==========================
 INSERT INTO baremes_frais(type_operation_id, montant_min, montant_max, taux_pourcentage, frais_fixe)
 SELECT 
     (SELECT id FROM types_operations WHERE code = 'RETRAIT'),
@@ -105,6 +142,9 @@ UNION ALL SELECT
     (SELECT id FROM types_operations WHERE code = 'RETRAIT'),
     50001, 99999999, 1.00, 0;
 
+-- ==========================
+-- BAREMES TRANSFERT
+-- ==========================
 INSERT INTO baremes_frais(type_operation_id, montant_min, montant_max, taux_pourcentage, frais_fixe)
 SELECT 
     (SELECT id FROM types_operations WHERE code = 'TRANSFERT'),
@@ -122,12 +162,20 @@ UNION ALL SELECT
     (SELECT id FROM types_operations WHERE code = 'TRANSFERT'),
     50001, 99999999, 1.00, 0;
 
+-- ==========================
+-- BAREMES DEPOT (sans frais)
+-- ==========================
 INSERT INTO baremes_frais(type_operation_id, montant_min, montant_max, taux_pourcentage, frais_fixe)
 SELECT 
     (SELECT id FROM types_operations WHERE code = 'DEPOT'),
     0, 99999999, 0.00, 0;
 
-INSERT INTO clients(nom, prenom, numero, solde) VALUES
-('Rakoto', 'Jean', '0341234567', 100000),
-('Rabe', 'Marie', '0339876543', 250000),
-('Andry', 'Paul', '0321111111', 50000);
+-- ==========================
+-- CLIENTS DE TEST (SOLDE 0)
+-- ==========================
+INSERT INTO clients(nom, prenom, numero, solde, statut) VALUES
+('Rakoto', 'Jean', '0341234567', 0, 'actif'),
+('Rabe', 'Marie', '0339876543', 0, 'actif'),
+('Andry', 'Paul', '0321111111', 0, 'actif');
+
+

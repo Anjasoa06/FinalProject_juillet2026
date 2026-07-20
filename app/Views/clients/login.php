@@ -20,6 +20,13 @@
                                 <?= session()->getFlashdata('error') ?>
                             </div>
                         <?php endif; ?>
+                        <?php if (session()->getFlashdata('success')): ?>
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <?= session()->getFlashdata('success') ?>
+                            </div>
+                        <?php endif; ?>
+                        
                         <form action="<?= site_url('login') ?>" method="post">
                             <?= csrf_field() ?>
                             <div class="mb-3">
@@ -35,8 +42,17 @@
                                 <i class="fas fa-sign-in-alt me-2"></i>Se connecter
                             </button>
                         </form>
+                        
                         <div class="text-center mt-3">
                             <small class="text-muted">Connexion automatique sans mot de passe</small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="text-center">
+                            <a href="<?= site_url('operateur') ?>" class="btn btn-outline-dark w-100">
+                                <i class="fas fa-user-cog me-2"></i>Se connecter en tant qu'opérateur
+                            </a>
                         </div>
                     </div>
                 </div>

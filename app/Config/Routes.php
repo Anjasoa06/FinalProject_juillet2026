@@ -20,3 +20,38 @@ $routes->get('/transfert', 'clients\Transfert::index');
 $routes->post('/transfert', 'clients\Transfert::store');
 
 $routes->get('/historique', 'clients\Historique::index');
+
+// ==========================
+// ROUTES OPERATEUR
+// ==========================
+
+$routes->get('operateur', 'operateur\Auth::index');
+$routes->post('operateur/login', 'operateur\Auth::login');
+$routes->get('operateur/logout', 'operateur\Auth::logout');
+
+$routes->get('operateur/dashboard', 'operateur\Dashboard::index');
+
+// Préfixes
+$routes->get('operateur/prefixes', 'operateur\Prefixe::index');
+$routes->post('operateur/prefixes/store', 'operateur\Prefixe::store');
+$routes->get('operateur/prefixes/delete/(:num)', 'operateur\Prefixe::delete/$1');
+
+// Types d'opérations
+$routes->get('operateur/types', 'operateur\TypeOperation::index');
+$routes->post('operateur/types/store', 'operateur\TypeOperation::store');
+$routes->post('operateur/types/update/(:num)', 'operateur\TypeOperation::update/$1');
+$routes->get('operateur/types/delete/(:num)', 'operateur\TypeOperation::delete/$1');
+
+// Barèmes
+$routes->get('operateur/baremes', 'operateur\Bareme::index');
+$routes->post('operateur/baremes/store', 'operateur\Bareme::store');
+$routes->post('operateur/baremes/update/(:num)', 'operateur\Bareme::update/$1');
+$routes->get('operateur/baremes/delete/(:num)', 'operateur\Bareme::delete/$1');
+
+// Gains
+$routes->get('operateur/gains', 'operateur\Gain::index');
+
+// Clients (côté opérateur)
+$routes->get('operateur/clients', 'operateur\Client::index');
+$routes->get('operateur/clients/(:num)', 'operateur\Client::show/$1');
+$routes->get('operateur/clients/toggle/(:num)', 'operateur\Client::toggle/$1');
