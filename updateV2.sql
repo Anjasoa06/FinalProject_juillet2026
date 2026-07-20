@@ -1,5 +1,5 @@
 -- ==========================
--- MISE À JOUR VERSION 2.0
+-- MISE À JOUR VERSION 2.0 - CORRIGÉE
 -- BASE ACTUELLE + NOUVELLES FONCTIONNALITÉS + CLIENTS
 -- ==========================
 
@@ -48,7 +48,8 @@ CREATE TABLE IF NOT EXISTS commissions_inter_operateurs (
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     date_modification DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(operateur_source_id) REFERENCES operateurs(id),
-    FOREIGN KEY(operateur_destination_id) REFERENCES operateurs(id)
+    FOREIGN KEY(operateur_destination_id) REFERENCES operateurs(id),
+    UNIQUE(operateur_source_id, operateur_destination_id)
 );
 
 -- ==========================
@@ -128,42 +129,57 @@ INSERT OR IGNORE INTO operateurs (nom, code, description, actif) VALUES
 ('Yas Money', 'YM', 'Yas Money Madagascar', 1);
 
 -- ==========================
--- 8. MISE À JOUR DES PRÉFIXES EXISTANTS
+-- 8. SUPPRESSION DES ANCIENS PRÉFIXES ET RÉINSERTION CORRECTE
 -- ==========================
-UPDATE prefixes SET operateur_id = (SELECT id FROM operateurs WHERE code = 'OPR'), is_other_operator = 0 WHERE prefixe IN ('033', '039');
-UPDATE prefixes SET operateur_id = (SELECT id FROM operateurs WHERE code = 'OM'), is_other_operator = 1 WHERE prefixe IN ('032', '037');
-UPDATE prefixes SET operateur_id = (SELECT id FROM operateurs WHERE code = 'YM'), is_other_operator = 1 WHERE prefixe IN ('034', '038');
+DELETE FROM prefixes;
 
--- ==========================
--- 9. AJOUT DES PRÉFIXES POUR LES OPÉRATEURS
--- ==========================
-INSERT OR IGNORE INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
+-- Opérateur Principal (OPR) - Préfixes 033 et 039
+INSERT INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
 ('033', (SELECT id FROM operateurs WHERE code = 'OPR'), 0),
-('039', (SELECT id FROM operateurs WHERE code = 'OPR'), 0),
+('039', (SELECT id FROM operateurs WHERE code = 'OPR'), 0);
+
+-- Orange Money (OM) - Préfixes 032 et 037
+INSERT INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
 ('032', (SELECT id FROM operateurs WHERE code = 'OM'), 1),
-('037', (SELECT id FROM operateurs WHERE code = 'OM'), 1),
-('034', (SELECT id FROM operateurs WHERE code = 'YM'), 1),
+('037', (SELECT id FROM operateurs WHERE code = 'OM'), 1);
+
+-- Yas Money (YM) - Préfixe 038 (uniquement)
+INSERT INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
 ('038', (SELECT id FROM operateurs WHERE code = 'YM'), 1);
 
 -- ==========================
--- 10. COMMISSIONS PAR DÉFAUT
+-- 9. COMMISSIONS INTER-OPÉRATEURS (TOUTES LES COMBINAISONS)
 -- ==========================
+
+-- 9.1 OPR vers les autres opérateurs
 INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
 VALUES 
 ((SELECT id FROM operateurs WHERE code = 'OPR'), (SELECT id FROM operateurs WHERE code = 'OM'), 2.00, 0, 1),
 ((SELECT id FROM operateurs WHERE code = 'OPR'), (SELECT id FROM operateurs WHERE code = 'YM'), 2.00, 0, 1);
 
+-- 9.2 OM vers les autres opérateurs
+INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
+VALUES 
+((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
+((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'YM'), 2.00, 0, 1);
+
+-- 9.3 YM vers les autres opérateurs
+INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
+VALUES 
+((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
+((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OM'), 2.00, 0, 1);
+
 -- ==========================
--- 11. AJOUT DES CLIENTS - OPÉRATEUR PRINCIPAL (OPR)
--- Préfixes OPR: 033, 034, 039
+-- 10. AJOUT DES CLIENTS - OPÉRATEUR PRINCIPAL (OPR)
+-- Préfixes OPR: 033, 039
 -- ==========================
 INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
-('Rakoto', 'Jean', '0391234567', 100000, 'actif'),
-('Rabe', 'Marie', '0399876543', 150000, 'actif'),
+('Rakoto', 'Jean', '0331234567', 100000, 'actif'),
+('Rabe', 'Marie', '0339876543', 150000, 'actif'),
 ('Randria', 'Paul', '0391111111', 75000, 'actif');
 
 -- ==========================
--- 12. AJOUT DES CLIENTS - ORANGE MONEY (OM)
+-- 11. AJOUT DES CLIENTS - ORANGE MONEY (OM)
 -- Préfixes OM: 032, 037
 -- ==========================
 INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
@@ -171,22 +187,45 @@ INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
 ('Rakotoarisoa', 'Marie', '0371234567', 120000, 'actif');
 
 -- ==========================
--- 13. AJOUT DES CLIENTS - YAS MONEY (YM)
+-- 12. AJOUT DES CLIENTS - YAS MONEY (YM)
 -- Préfixes YM: 038
 -- ==========================
 INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
 ('Rakotoson', 'Jean', '0381234567', 70000, 'actif'),
 ('Randrianasolo', 'Marie', '0381111111', 110000, 'actif');
 
-
 -- ==========================
--- 14. AJOUT D'UN CLIENT INACTIF POUR TEST
+-- 13. AJOUT D'UN CLIENT INACTIF POUR TEST
 -- ==========================
 INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
 ('Rakotozafy', 'Mamy', '0349999999', 0, 'inactif');
 
 -- ==========================
--- 15. MISE À JOUR DES TRANSACTIONS EXISTANTES
+-- 14. MISE À JOUR DES TRANSACTIONS EXISTANTES
 -- ==========================
 UPDATE transactions SET est_inter_operateur = 0 WHERE est_inter_operateur IS NULL;
 
+-- ==========================
+-- 15. VÉRIFICATION : Liste des préfixes par opérateur
+-- ==========================
+SELECT 
+    p.prefixe,
+    o.code as operateur_code,
+    CASE WHEN p.is_other_operator = 0 THEN 'Notre opérateur' ELSE 'Autre opérateur' END as type
+FROM prefixes p
+JOIN operateurs o ON p.operateur_id = o.id
+ORDER BY o.code, p.prefixe;
+
+-- ==========================
+-- 16. VÉRIFICATION : Commission entre les opérateurs
+-- ==========================
+SELECT 
+    s.code as source,
+    d.code as destination,
+    c.pourcentage || '%' as commission,
+    c.frais_fixe as frais_fixe,
+    CASE WHEN c.actif = 1 THEN 'Active' ELSE 'Inactive' END as statut
+FROM commissions_inter_operateurs c
+JOIN operateurs s ON c.operateur_source_id = s.id
+JOIN operateurs d ON c.operateur_destination_id = d.id
+ORDER BY s.code, d.code;
