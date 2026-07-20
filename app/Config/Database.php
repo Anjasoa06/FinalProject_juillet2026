@@ -29,7 +29,7 @@ class Database extends Config
         'hostname' => 'localhost',
         'username' => '',
         'password' => '',
-        'database' => __DIR__ . '/../../writable/base.db', 
+        'database' =>  ROOTPATH . 'writable/base.db', 
         'DBDriver' => 'SQLite3',
         'DBPrefix' => '',
         'pConnect' => false,

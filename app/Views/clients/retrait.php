@@ -37,6 +37,18 @@
                                 </div>
                                 <small class="text-muted">Montant minimum: 100 AR</small>
                             </div>
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input type="checkbox" class="form-check-input" id="inclure_frais" name="inclure_frais" value="1">
+                                    <label class="form-check-label fw-bold" for="inclure_frais">
+                                        <i class="fas fa-calculator me-1"></i>Inclure les frais dans le montant
+                                    </label>
+                                </div>
+                                <small class="text-muted">
+                                    Active: les frais sont deduits du montant envoye<br>
+                                    Desactive: les frais sont ajoutes au montant
+                                </small>
+                            </div>
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-warning btn-lg">
                                     <i class="fas fa-check-circle me-2"></i>Retirer
