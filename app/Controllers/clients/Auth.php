@@ -10,6 +10,11 @@ class Auth extends BaseController
 {
     public function index()
     {
+        // Si déjà connecté en tant que client, rediriger vers le dashboard
+        if (session()->get('logged_in')) {
+            return redirect()->to('/dashboard');
+        }
+        
         return view('clients/login');
     }
 
@@ -52,7 +57,7 @@ class Auth extends BaseController
             'logged_in' => true
         ]);
 
-        return redirect()->to('/dashboard');
+        return redirect()->to('/dashboard')->with('success', 'Bienvenue ' . ($client['prenom'] ?? 'Client'));
     }
 
     public function logout()
