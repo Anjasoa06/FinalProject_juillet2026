@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Models\ClientModel;
 use App\Models\TransactionModel;
 use App\Models\TypeOperationModel;
+use App\Models\EpargneModel;
 
 class Depot extends BaseController
 {
@@ -43,9 +44,13 @@ class Depot extends BaseController
             return redirect()->back()->with('error', 'Type d\'operation DEPOT non trouve');
         }
 
+        $pourcentageEpargne = $client['pourcentage_epargne'] ?? 0;
+        $montantEpargne = ($montant * $pourcentageEpargne) /100;
+        $montantPrincipal = $montant - $montantEpargne;
         $soldeAvant = $client['solde'];
         $soldeApres = $soldeAvant + $montant;
 
+        
         // Enregistrer la transaction
         $transactionModel = new TransactionModel();
         $transactionModel->insert([

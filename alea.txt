@@ -1,2 +1,3 @@
 promotion pour les frais de transfert en % pour les memes operateurs
 atao anaty base : %, 
+Notion epargne  page pour choisir un part d'epargne enregistre dans base .Pourcentage  
