@@ -56,7 +56,7 @@
             <div class="col-md-3">
                 <div class="card text-white bg-success">
                     <div class="card-body">
-                        <h5><i class="fas fa-user-check me-2"></i>Gains Principal</h5>
+                        <h5><i class="fas fa-user-check me-2"></i>Gains opérateur principal</h5>
                         <h2><?= number_format($totalPrincipal ?? 0, 0, ',', ' ') ?> AR</h2>
                     </div>
                 </div>
@@ -64,7 +64,7 @@
             <div class="col-md-3">
                 <div class="card text-white bg-warning">
                     <div class="card-body">
-                        <h5><i class="fas fa-users me-2"></i>Gains Autres</h5>
+                        <h5><i class="fas fa-users me-2"></i>Gains autres opérateurs</h5>
                         <h2><?= number_format($totalAutres ?? 0, 0, ',', ' ') ?> AR</h2>
                     </div>
                 </div>
@@ -82,7 +82,7 @@
         <!-- Gains Opérateur Principal -->
         <div class="card mt-4">
             <div class="card-header bg-success text-white">
-                <h5><i class="fas fa-home me-2"></i>Gains de l'Opérateur Principal</h5>
+                <h5><i class="fas fa-home me-2"></i>Situation des frais de l'opérateur principal</h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -101,9 +101,14 @@
                                 <td><?= $pourcentages['frais_retrait'] ?>%</td>
                             </tr>
                             <tr>
-                                <td><i class="fas fa-exchange-alt text-info me-2"></i>Frais de transfert interne</td>
-                                <td><strong><?= number_format($gainsPrincipal['frais_transfert_interne'] ?? 0, 0, ',', ' ') ?> AR</strong></td>
+                                <td><i class="fas fa-exchange-alt text-info me-2"></i>Frais de transfert (barème)</td>
+                                <td><strong><?= number_format($gainsPrincipal['frais_transfert_total'] ?? 0, 0, ',', ' ') ?> AR</strong></td>
                                 <td><?= $pourcentages['frais_transfert'] ?>%</td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-external-link-alt text-warning me-2"></i>Dont frais transfert externe</td>
+                                <td><strong><?= number_format($gainsPrincipal['frais_transfert_externe'] ?? 0, 0, ',', ' ') ?> AR</strong></td>
+                                <td><?= $pourcentages['frais_transfert_externe'] ?>%</td>
                             </tr>
                             <tr class="table-success">
                                 <td><strong><i class="fas fa-calculator me-2"></i>Total Principal</strong></td>
@@ -119,7 +124,7 @@
         <!-- Gains Autres Opérateurs -->
         <div class="card mt-4">
             <div class="card-header bg-warning text-dark">
-                <h5><i class="fas fa-external-link-alt me-2"></i>Gains des Autres Opérateurs</h5>
+                <h5><i class="fas fa-external-link-alt me-2"></i>Situation des frais via les autres opérateurs</h5>
             </div>
             <div class="card-body">
                 <?php if(empty($gainsAutres)): ?>

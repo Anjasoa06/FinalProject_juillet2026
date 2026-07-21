@@ -17,9 +17,15 @@ class OperateurModel extends Model
         return $this->where('actif', 1)->findAll();
     }
 
-    public function getOtherOperateurs($excludeId = 1)
+    public function getOtherOperateurs($excludeId = null)
     {
-        return $this->where('id !=', $excludeId)->where('actif', 1)->findAll();
+        $builder = $this->where('actif', 1);
+
+        if ($excludeId !== null) {
+            $builder->where('id !=', $excludeId);
+        }
+
+        return $builder->findAll();
     }
 
     public function getByCode($code)

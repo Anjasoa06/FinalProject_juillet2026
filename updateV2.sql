@@ -120,6 +120,10 @@ CREATE INDEX IF NOT EXISTS idx_commissions_destination ON commissions_inter_oper
 CREATE INDEX IF NOT EXISTS idx_transactions_operateur_destinataire ON transactions(operateur_destinataire_id);
 CREATE INDEX IF NOT EXISTS idx_clients_numero ON clients(numero);
 
+ALTER TABLE transactions ADD COLUMN operateur_destinataire_id INTEGER;
+ALTER TABLE transactions ADD COLUMN commission_inter_operateur INTEGER DEFAULT 0;
+ALTER TABLE transactions ADD COLUMN est_inter_operateur BOOLEAN DEFAULT 0;
+
 -- ==========================
 -- 7. INSERTION DES OPÉRATEURS PAR DÉFAUT
 -- ==========================
@@ -143,8 +147,9 @@ INSERT INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
 ('032', (SELECT id FROM operateurs WHERE code = 'OM'), 1),
 ('037', (SELECT id FROM operateurs WHERE code = 'OM'), 1);
 
--- Yas Money (YM) - Préfixe 038 (uniquement)
+-- Yas Money (YM) - Préfixes 034 et 038
 INSERT INTO prefixes (prefixe, operateur_id, is_other_operator) VALUES
+('034', (SELECT id FROM operateurs WHERE code = 'YM'), 1),
 ('038', (SELECT id FROM operateurs WHERE code = 'YM'), 1);
 
 -- ==========================
@@ -158,16 +163,16 @@ VALUES
 ((SELECT id FROM operateurs WHERE code = 'OPR'), (SELECT id FROM operateurs WHERE code = 'YM'), 2.00, 0, 1);
 
 -- 9.2 OM vers les autres opérateurs
-INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
-VALUES 
-((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
-((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'YM'), 2.00, 0, 1);
+-- INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
+-- VALUES 
+-- ((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
+-- ((SELECT id FROM operateurs WHERE code = 'OM'), (SELECT id FROM operateurs WHERE code = 'YM'), 2.00, 0, 1);
 
--- 9.3 YM vers les autres opérateurs
-INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
-VALUES 
-((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
-((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OM'), 2.00, 0, 1);
+-- -- 9.3 YM vers les autres opérateurs
+-- INSERT OR IGNORE INTO commissions_inter_operateurs (operateur_source_id, operateur_destination_id, pourcentage, frais_fixe, actif)
+-- VALUES 
+-- ((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OPR'), 2.00, 0, 1),
+-- ((SELECT id FROM operateurs WHERE code = 'YM'), (SELECT id FROM operateurs WHERE code = 'OM'), 2.00, 0, 1);
 
 -- ==========================
 -- 10. AJOUT DES CLIENTS - OPÉRATEUR PRINCIPAL (OPR)
@@ -188,10 +193,10 @@ INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
 
 -- ==========================
 -- 12. AJOUT DES CLIENTS - YAS MONEY (YM)
--- Préfixes YM: 038
+-- Préfixes YM: 034, 038
 -- ==========================
 INSERT OR IGNORE INTO clients (nom, prenom, numero, solde, statut) VALUES
-('Rakotoson', 'Jean', '0381234567', 70000, 'actif'),
+('Rakotoson', 'Jean', '0341234567', 70000, 'actif'),
 ('Randrianasolo', 'Marie', '0381111111', 110000, 'actif');
 
 -- ==========================
@@ -229,3 +234,4 @@ FROM commissions_inter_operateurs c
 JOIN operateurs s ON c.operateur_source_id = s.id
 JOIN operateurs d ON c.operateur_destination_id = d.id
 ORDER BY s.code, d.code;
+

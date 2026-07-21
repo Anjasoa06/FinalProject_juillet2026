@@ -25,6 +25,7 @@
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
                             Des frais seront appliques selon le bareme de l'operateur<br>
+                            Les frais de transfert et la commission inter-operateur sont debites immediatement du solde de l'expediteur<br>
                             <strong>Transfert multiple:</strong> Separez les numeros par des virgules<br>
                             <small>Exemple: 0341234567, 0341234568, 0341234569</small>
                         </div>
@@ -52,6 +53,17 @@
                                 <small class="text-muted">
                                     Montant minimum total: 100 AR<br>
                                     Le montant sera divise entre les destinataires
+                                </small>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="payer_directement" id="payer_directement" value="1" checked>
+                                    <label class="form-check-label fw-bold" for="payer_directement">
+                                        Payer directement les frais de transfert et la commission
+                                    </label>
+                                </div>
+                                <small class="text-muted">
+                                    Le montant total debite inclut automatiquement les frais classiques et, si besoin, la commission inter-operateur.
                                 </small>
                             </div>
                             <div class="alert alert-warning">

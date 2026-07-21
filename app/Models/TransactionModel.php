@@ -21,12 +21,17 @@ class TransactionModel extends Model
     protected $updatedField = 'updated_at';
 
     // Gains de l'opérateur principal
+    /**
+     * @return array<string, mixed>
+     */
     public function getGainsPrincipal($dateDebut = null, $dateFin = null)
     {
         $builder = $this->db->table('transactions t')
             ->select('
                 SUM(CASE WHEN t.type_operation_id = (SELECT id FROM types_operations WHERE code = "RETRAIT") THEN t.frais ELSE 0 END) as frais_retrait,
                 SUM(CASE WHEN t.type_operation_id = (SELECT id FROM types_operations WHERE code = "TRANSFERT") AND t.est_inter_operateur = 0 THEN t.frais ELSE 0 END) as frais_transfert_interne,
+                SUM(CASE WHEN t.type_operation_id = (SELECT id FROM types_operations WHERE code = "TRANSFERT") AND t.est_inter_operateur = 1 THEN t.frais ELSE 0 END) as frais_transfert_externe,
+                SUM(CASE WHEN t.type_operation_id = (SELECT id FROM types_operations WHERE code = "TRANSFERT") THEN t.frais ELSE 0 END) as frais_transfert_total,
                 COUNT(*) as total_transactions
             ')
             ->where('t.statut', 'reussie');
@@ -42,6 +47,9 @@ class TransactionModel extends Model
     }
 
     // Gains des autres opérateurs
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getGainsAutresOperateurs($dateDebut = null, $dateFin = null)
     {
         $builder = $this->db->table('transactions t')
@@ -69,6 +77,9 @@ class TransactionModel extends Model
     }
 
     // Situation des paiements par opérateur
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getSituationPaiements($dateDebut = null, $dateFin = null)
     {
         $builder = $this->db->table('transactions t')
@@ -96,6 +107,9 @@ class TransactionModel extends Model
     }
 
     // Transactions inter-opérateurs
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getTransactionsInterOperateurs($dateDebut = null, $dateFin = null)
     {
         $builder = $this->db->table('transactions t')
@@ -114,6 +128,37 @@ class TransactionModel extends Model
             ->where('t.est_inter_operateur', 1)
             ->where('t.statut', 'reussie')
             ->orderBy('t.created_at', 'DESC');
+
+        if ($dateDebut) {
+            $builder->where('t.created_at >=', $dateDebut);
+        }
+        if ($dateFin) {
+            $builder->where('t.created_at <=', $dateFin . ' 23:59:59');
+        }
+
+        return $builder->get()->getResultArray();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMontantsAEnvoyerParOperateur($dateDebut = null, $dateFin = null)
+    {
+        $builder = $this->db->table('transactions t')
+            ->select('
+                o.id as operateur_id,
+                o.nom as operateur_nom,
+                o.code as operateur_code,
+                COUNT(*) as nb_transferts,
+                SUM(t.montant) as montant_transfere,
+                SUM(t.commission_inter_operateur) as commission_totale,
+                SUM(t.montant - t.commission_inter_operateur) as montant_a_envoyer
+            ')
+            ->join('operateurs o', 'o.id = t.operateur_destinataire_id', 'left')
+            ->where('t.est_inter_operateur', 1)
+            ->where('t.statut', 'reussie')
+            ->groupBy('t.operateur_destinataire_id')
+            ->orderBy('montant_a_envoyer', 'DESC');
 
         if ($dateDebut) {
             $builder->where('t.created_at >=', $dateDebut);

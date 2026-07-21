@@ -15,6 +15,11 @@
     </nav>
 
     <div class="container mt-4">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            Cette page configure le pourcentage additionnel appliqué aux transferts vers les autres opérateurs détectés par leurs préfixes.
+        </div>
+
         <?php if(session()->getFlashdata('success')): ?>
             <div class="alert alert-success alert-dismissible fade show">
                 <i class="fas fa-check-circle me-2"></i><?= session()->getFlashdata('success') ?>
