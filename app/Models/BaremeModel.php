@@ -29,4 +29,21 @@ class BaremeModel extends Model
                     ->orderBy('montant_min', 'ASC')
                     ->findAll();
     }
+
+    public function calculerFrais($typeId, $montant, $estInterOperateur = false){
+        if($montant < 100) {
+            return 0;
+        }
+
+        $bareme = $this -> where ('type_operation_id', $typeId)
+        ->where ('actif', 1 )
+        ->where('montant_min <=', $montant)
+        ->where('montant_max >=', $montant)
+        ->first();
+
+        if (!$bareme){
+            return 0
+        }
+        $frais = ($montant * $bareme)
+    }
 }
