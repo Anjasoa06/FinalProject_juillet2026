@@ -223,7 +223,7 @@ Pour chaque opérateur :
 |-----------|------------------|------------|-------------------|
 | Opérateur B | 500 000 Ar | 10 000 Ar | 490 000 Ar |
 | Opérateur C | 300 000 Ar | 6 000 Ar | 294 000 Ar |
-
+ 
 ---
 
 # 5. MODIFICATION BASE DE DONNÉES

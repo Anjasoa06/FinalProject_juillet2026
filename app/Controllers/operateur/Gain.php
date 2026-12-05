@@ -25,7 +25,9 @@ class Gain extends BaseController
         // 1. Gains de l'opérateur principal
         $gainsPrincipal = $transactionModel->getGainsPrincipal($dateDebut, $dateFin);
         
-        $totalPrincipal = ($gainsPrincipal['frais_retrait'] ?? 0) + ($gainsPrincipal['frais_transfert_interne'] ?? 0);
+        $totalPrincipal = ($gainsPrincipal['frais_retrait'] ?? 0)
+            + ($gainsPrincipal['frais_transfert_interne'] ?? 0)
+            + ($gainsPrincipal['frais_transfert_externe'] ?? 0);
 
         // 2. Gains des autres opérateurs
         $gainsAutres = $transactionModel->getGainsAutresOperateurs($dateDebut, $dateFin);
@@ -37,7 +39,9 @@ class Gain extends BaseController
         // 4. Calcul des pourcentages
         $pourcentages = [
             'frais_retrait' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_retrait'] / $totalGeneral) * 100, 1) : 0,
-            'frais_transfert' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_transfert_interne'] / $totalGeneral) * 100, 1) : 0,
+            // 'frais_transfert' now represents total transfer fees (internal + external)
+            'frais_transfert' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_transfert_total'] / $totalGeneral) * 100, 1) : 0,
+            'frais_transfert_externe' => $totalGeneral > 0 ? round(($gainsPrincipal['frais_transfert_externe'] / $totalGeneral) * 100, 1) : 0,
             'total_principal' => $totalGeneral > 0 ? round(($totalPrincipal / $totalGeneral) * 100, 1) : 0,
             'total_autres' => $totalGeneral > 0 ? round(($totalAutres / $totalGeneral) * 100, 1) : 0
         ];

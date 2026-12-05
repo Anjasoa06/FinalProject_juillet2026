@@ -51,6 +51,9 @@ $routes->get('operateur/baremes/delete/(:num)', 'operateur\Bareme::delete/$1');
 // Gains
 $routes->get('operateur/gains', 'operateur\Gain::index');
 
+// Règlements / montants à envoyer
+$routes->get('operateur/reglements', 'operateur\Reglement::index');
+
 // Clients (côté opérateur)
 $routes->get('operateur/clients', 'operateur\Client::index');
 $routes->get('operateur/clients/(:num)', 'operateur\Client::show/$1');

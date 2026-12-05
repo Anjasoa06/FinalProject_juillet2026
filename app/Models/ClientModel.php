@@ -14,7 +14,8 @@ class ClientModel extends Model
         'prenom',
         'numero',
         'solde',
-        'statut' 
+        'statut',
+        'pourcentage_epargne' 
     ];
 
     protected $useTimestamps = true;
@@ -30,4 +31,13 @@ class ClientModel extends Model
     {
         return $this->where('statut', 'actif')->findAll();
     }
+
+    public function getTotalSolde(){
+        return $this->selectSum('solde')->first()['solde']?? 0;
+    }
+
+    public function getSoldeMoyen(){
+        return $this->selectAvg('solde')->first()['solde'] ?? 0;
+    }
+
 }

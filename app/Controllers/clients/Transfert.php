@@ -3,13 +3,13 @@
 namespace App\Controllers\clients;
 
 use App\Controllers\BaseController;
+use App\Models\BaremeFraisModel;
 use App\Models\ClientModel;
 use App\Models\CommissionInterOperateurModel;
 use App\Models\OperateurModel;
 use App\Models\PrefixeModel;
 use App\Models\TransactionModel;
 use App\Models\TypeOperationModel;
-use App\Models\BaremeFraisModel;
 
 class Transfert extends BaseController
 {
@@ -50,28 +50,49 @@ class Transfert extends BaseController
             return redirect()->back()->with('error', 'Montant total invalide');
         }
 
+        $paiementDirect = $this->request->getPost('payer_directement') !== '0';
+
         $clientId = session()->get('client_id');
         $clientModel = new ClientModel();
         $client = $clientModel->find($clientId);
 
-        // Verifier que tous les numeros sont du meme operateur
+        // Identifier les operateurs source et destination via les prefixe
         $prefixModel = new \App\Models\PrefixeModel();
-        $prefixes = $prefixModel->findAll();
-        $prefixesList = array_column($prefixes, 'prefixe');
+        $operateurModel = new OperateurModel();
+        $operateurPrincipal = $operateurModel->getByCode('OPR');
+        $operateurExpediteur = $prefixModel->getOperateurByNumero($client['numero']);
+        $operateurExpediteurId = $operateurExpediteur['operateur_id'] ?? ($operateurPrincipal['id'] ?? null);
 
-        $numPrefixes = [];
+        $operateurDestinataireId = null;
+        $destinatairePrefixe = null;
+
         foreach ($numeros as $numero) {
-            $prefixe = substr($numero, 0, 3);
-            if (!in_array($prefixe, $prefixesList)) {
-                return redirect()->back()->with('error', 'Le numero ' . $numero . ' n\'est pas un numero ' . $prefixesList[0] . ' (meme operateur requis)');
+            $operateurDestinataire = $prefixModel->getOperateurByNumero($numero);
+            if (!$operateurDestinataire || empty($operateurDestinataire['operateur_id'])) {
+                return redirect()->back()->with('error', 'Le numero ' . $numero . ' n\'a pas de prefixe operateur configure');
             }
-            $numPrefixes[] = $prefixe;
+
+            if ($operateurDestinataireId === null) {
+                $operateurDestinataireId = (int) $operateurDestinataire['operateur_id'];
+                $destinatairePrefixe = substr($numero, 0, 3);
+                continue;
+            }
+
+            if ((int) $operateurDestinataire['operateur_id'] !== $operateurDestinataireId) {
+                return redirect()->back()->with('error', 'Tous les numeros doivent appartenir au meme operateur');
+            }
         }
 
-        // Verifier que tous les prefixes sont identiques (meme operateur)
-        $uniquePrefixes = array_unique($numPrefixes);
-        if (count($uniquePrefixes) > 1) {
-            return redirect()->back()->with('error', 'Tous les numeros doivent etre du meme operateur');
+        if (!$operateurDestinataireId) {
+            return redirect()->back()->with('error', 'Impossible de determiner l\'operateur de destination');
+        }
+
+        // Verifier que les prefixes des destinataires existent bien dans la configuration
+        foreach ($numeros as $numero) {
+            $prefixe = substr($numero, 0, 3);
+            if (!$prefixModel->findByPrefixe($prefixe)) {
+                return redirect()->back()->with('error', 'Le prefixe ' . $prefixe . ' du numero ' . $numero . ' n\'est pas configure');
+            }
         }
 
         // Recuperer le type TRANSFERT
@@ -104,7 +125,27 @@ class Transfert extends BaseController
 
         $fraisParTransfert = ($montantParDestinataire * $bareme['taux_pourcentage']) / 100 + ($bareme['frais_fixe'] ?? 0);
         $fraisTotal = $fraisParTransfert * $nbDestinataires;
-        $montantTotalAvecFrais = $montantTotal + $fraisTotal;
+        
+        $estInterOperateur = 0;
+        $commissionParTransfert = 0;
+        
+        // Si destination est un autre operateur, calculer la commission en plus des frais normaux
+        if ($operateurExpediteurId && $operateurDestinataireId && (int) $operateurExpediteurId !== (int) $operateurDestinataireId) {
+            $estInterOperateur = 1;
+            $commissionRow = db_connect()->table('commissions_inter_operateurs')
+                ->where('operateur_source_id', (int) $operateurExpediteurId)
+                ->where('operateur_destination_id', (int) $operateurDestinataireId)
+                ->where('actif', 1)
+                ->get()
+                ->getRowArray();
+
+            if ($commissionRow) {
+                $commissionParTransfert = max(0, ((float) $montantParDestinataire * (float) $commissionRow['pourcentage']) / 100 + (float) $commissionRow['frais_fixe']);
+            }
+        }
+        
+        $commissionTotal = $commissionParTransfert * $nbDestinataires;
+        $montantTotalAvecFrais = $montantTotal + $fraisTotal + $commissionTotal;
 
         // Verifier le solde de l'expediteur
         if ($client['solde'] < $montantTotalAvecFrais) {
@@ -146,7 +187,10 @@ class Transfert extends BaseController
                     'solde_avant' => $soldeAvant,
                     'solde_apres' => $soldeApres,
                     'description' => 'Transfert de ' . number_format($montantParDestinataire, 0, ',', ' ') . ' AR a ' . ($destinataire['prenom'] ?? '') . ' ' . ($destinataire['nom'] ?? $destinataire['numero']),
-                    'statut' => 'reussie'
+                    'statut' => 'reussie',
+                    'operateur_destinataire_id' => $operateurDestinataireId,
+                    'commission_inter_operateur' => $commissionParTransfert,
+                    'est_inter_operateur' => $estInterOperateur
                 ]);
 
                 // Mettre a jour le solde du destinataire
@@ -167,6 +211,9 @@ class Transfert extends BaseController
         $message .= $transfertsReussis . ' sur ' . $nbDestinataires . ' reussis. ';
         $message .= 'Montant total: ' . number_format($montantTotal, 0, ',', ' ') . ' AR. ';
         $message .= 'Frais totaux: ' . number_format($fraisTotal, 0, ',', ' ') . ' AR.';
+        if ($paiementDirect) {
+            $message .= ' Paiement direct des frais et commissions active.';
+        }
 
         if (!empty($erreurs)) {
             $message .= ' Erreurs: ' . implode('; ', $erreurs);

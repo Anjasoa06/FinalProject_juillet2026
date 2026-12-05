@@ -29,4 +29,6 @@ class BaremeModel extends Model
                     ->orderBy('montant_min', 'ASC')
                     ->findAll();
     }
+
+    
 }

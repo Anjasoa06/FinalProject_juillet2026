@@ -170,4 +170,36 @@ SELECT
     (SELECT id FROM types_operations WHERE code = 'DEPOT'),
     0, 99999999, 0.00, 0;
 
+ALTER TABLE clients ADD COLUMN pourcentage_epargne INTEGER DEFAULT 0;
 
+CREATE TABLE epargnes(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    solde INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE
+ );
+
+ CREATE TABLE transactions_epargne(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    montant INTEGER ,
+    solde_avant INTEGER,
+    solde_apres INTEGER,
+    description TEXT,
+    transaction_origine_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE,
+    FOREIGN KEY(transaction_origine_id) REFERENCES transactions(id)
+
+ );
+
+ CREATE INDEX idx_epargnes_client_id ON epargnes(client_id);
+ CREATE INDEX idx_transactions_epargnes_client ON transactions_epargne(client_id);
+
+INSERT OR IGNORE INTO epargnes (client_id, solde)
+SELECT id, 0 FROM clients;
+
+UPDATE clients SET pourcentage_epargne = 10 WHERE pourcentage_epargne IS NULL;

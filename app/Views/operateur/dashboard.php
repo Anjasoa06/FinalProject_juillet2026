@@ -1,114 +1,75 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Opérateur - Dashboard</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="#"><i class="fas fa-user-cog me-2"></i>Opérateur</a>
-            <div class="navbar-nav ms-auto">
-                <span class="navbar-text text-white me-3">
-                    <i class="fas fa-user me-1"></i><?= session()->get('operateur_email') ?>
-                </span>
-                <a href="/operateur/logout" class="btn btn-danger btn-sm">Déconnexion</a>
+<?php
+$titre = 'Tableau de bord - Opérateur';
+$icon = 'chart-pie';
+?>
+
+<?= view('layouts/operator_header', ['titre' => $titre, 'icon' => $icon]) ?>
+
+<div class="fade-in">
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card stat-primary">
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
+                <div class="stat-label">Total clients</div>
+                <div class="stat-number"><?= $totalClients ?? 0 ?></div>
             </div>
         </div>
-    </nav>
-
-    <div class="container mt-4">
-        <div class="row">
-            <div class="col-md-3">
-                <div class="card text-white bg-primary">
-                    <div class="card-body">
-                        <h5><i class="fas fa-users me-2"></i>Clients</h5>
-                        <h2><?= $total_clients ?? 0 ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-success">
-                    <div class="card-body">
-                        <h5><i class="fas fa-exchange-alt me-2"></i>Transactions</h5>
-                        <h2><?= $total_transactions ?? 0 ?></h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-warning">
-                    <div class="card-body">
-                        <h5><i class="fas fa-coins me-2"></i>Gains</h5>
-                        <h2><?= number_format($total_gains ?? 0, 0, ',', ' ') ?> AR</h2>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card text-white bg-info">
-                    <div class="card-body">
-                        <h5><i class="fas fa-wallet me-2"></i>Solde Total</h5>
-                        <h2><?= number_format($total_solde ?? 0, 0, ',', ' ') ?> AR</h2>
-                    </div>
-                </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-success">
+                <div class="stat-icon"><i class="fas fa-exchange-alt"></i></div>
+                <div class="stat-label">Transactions</div>
+                <div class="stat-number"><?= $totalTransactions ?? 0 ?></div>
             </div>
         </div>
-
-        <div class="row mt-4">
-            <div class="col-md-3">
-                <a href="/operateur/prefixes" class="btn btn-outline-dark w-100 py-3">
-                    <i class="fas fa-phone me-2"></i>Préfixes
-                </a>
-            </div>
-            <div class="col-md-3">
-                <a href="/operateur/types" class="btn btn-outline-dark w-100 py-3">
-                    <i class="fas fa-tag me-2"></i>Types d'opérations
-                </a>
-            </div>
-            <div class="col-md-3">
-                <a href="/operateur/baremes" class="btn btn-outline-dark w-100 py-3">
-                    <i class="fas fa-table me-2"></i>Barèmes de frais
-                </a>
-            </div>
-            <div class="col-md-3">
-                <a href="/operateur/gains" class="btn btn-outline-dark w-100 py-3">
-                    <i class="fas fa-chart-line me-2"></i>Gains
-                </a>
+        <div class="col-md-3">
+            <div class="stat-card stat-warning">
+                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                <div class="stat-label">Total gains</div>
+                <div class="stat-number"><?= number_format($totalFrais ?? 0, 0, ',', ' ') ?> <small style="font-size:0.8rem;">Ar</small></div>
             </div>
         </div>
-
-        <div class="row mt-4">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header">
-                        <h5>Dernières transactions</h5>
-                    </div>
-                    <div class="card-body">
-                        <table class="table table-striped">
+        <div class="col-md-3">
+            <div class="stat-card stat-info">
+                <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+                <div class="stat-label">Gains aujourd'hui</div>
+                <div class="stat-number"><?= number_format($gainsToday ?? 0, 0, ',', ' ') ?> <small style="font-size:0.8rem;">Ar</small></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-3">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <i class="fas fa-clock me-2"></i> Dernieres transactions
+                </div>
+                <div class="card-body p-0" style="max-height: 350px; overflow-y: auto;">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th>Référence</th>
                                     <th>Type</th>
                                     <th>Montant</th>
                                     <th>Frais</th>
-                                    <th>Statut</th>
+                                    <th>Expediteur</th>
+                                    <th>Destinataire</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php if(!empty($recent_transactions)): ?>
-                                    <?php foreach($recent_transactions as $t): ?>
+                                <?php if (!empty($dernieresTransactions)): ?>
+                                    <?php foreach ($dernieresTransactions as $t): ?>
                                     <tr>
-                                        <td><?= date('d/m/Y H:i', strtotime($t['created_at'])) ?></td>
-                                        <td><?= $t['reference'] ?? 'N/A' ?></td>
-                                        <td><?= $t['type_operation_id'] ?></td>
-                                        <td><?= number_format($t['montant'], 0, ',', ' ') ?> AR</td>
-                                        <td><?= number_format($t['frais'], 0, ',', ' ') ?> AR</td>
-                                        <td><span class="badge bg-success"><?= $t['statut'] ?? 'Réussie' ?></span></td>
+                                        <td><?= date('d/m H:i', strtotime($t->created_at)) ?></td>
+                                        <td><span class="badge-status <?= $t->type_nom == 'Depot' ? 'badge-success' : ($t->type_nom == 'Retrait' ? 'badge-warning' : 'badge-info') ?>"><?= $t->type_nom ?></span></td>
+                                        <td><?= number_format($t->montant, 0, ',', ' ') ?> Ar</td>
+                                        <td><?= number_format($t->frais, 0, ',', ' ') ?> Ar</td>
+                                        <td><?= ($t->expediteur_prenom ?? '') . ' ' . ($t->expediteur_nom ?? '-') ?></td>
+                                        <td><?= ($t->destinataire_prenom ?? '') . ' ' . ($t->destinataire_nom ?? '-') ?></td>
                                     </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="6" class="text-center">Aucune transaction</td></tr>
+                                    <tr><td colspan="6" class="text-center text-muted py-4">Aucune transaction</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
@@ -116,6 +77,29 @@
                 </div>
             </div>
         </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <i class="fas fa-trophy me-2"></i> Top clients
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <?php if (!empty($topClients)): ?>
+                            <?php foreach ($topClients as $index => $client): ?>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><span class="badge bg-secondary me-2"><?= $index + 1 ?></span> <?= $client->prenom ?? '' ?> <?= $client->nom ?? '' ?></span>
+                                <span class="fw-bold text-success"><?= number_format($client->solde ?? 0, 0, ',', ' ') ?> Ar</span>
+                            </li>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <li class="list-group-item text-center text-muted py-4">Aucun client</li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
-</body>
-</html>
+</div>
+
+<?= view('layouts/operator_footer') ?>
